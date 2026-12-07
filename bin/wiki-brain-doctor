@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Health check hook for wiki-brain (invoked standalone or by dotfiles dots-doctor).
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+PORT="${WIKI_BRAIN_PORT:-4747}"
+PLIST="$HOME/Library/LaunchAgents/com.gmarques.wiki-brain.plist"
+
+G=$'\033[32m' Y=$'\033[33m' R=$'\033[31m' B=$'\033[1m' N=$'\033[0m'
+[ -t 1 ] || { G=''; Y=''; R=''; B=''; N=''; }
+
+OK=0; WARN=0; FAIL=0
+ok()   { OK=$((OK+1));   printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
+warn() { WARN=$((WARN+1)); printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
+fail() { FAIL=$((FAIL+1)); printf '  %s✗%s %s\n' "$R" "$N" "$*"; }
+
+printf '\n%swiki-brain%s\n' "$B" "$N"
+
+if [ -f "$REPO_DIR/dist/index.html" ] && [ -f "$REPO_DIR/dist-server/index.js" ]; then
+  ok "Frontend and server bundles built"
+else
+  fail "Build missing (run: cd $REPO_DIR && npm run build)"
+fi
+
+if [ -f "$PLIST" ]; then
+  ok "LaunchAgent installed (com.gmarques.wiki-brain)"
+else
+  warn "LaunchAgent not installed (run: $REPO_DIR/install.sh)"
+fi
+
+if health="$(curl -fsS --max-time 2 "http://127.0.0.1:${PORT}/api/health" 2>/dev/null)"; then
+  ok "Local server healthy on http://127.0.0.1:${PORT} ($health)"
+else
+  warn "Local server not responding on http://127.0.0.1:${PORT}"
+fi
+
+if [ -L "$HOME/.gemini/config/skills/wiki" ] || [ -L "$HOME/.claude/skills/wiki" ]; then
+  ok "/wiki distiller skill linked"
+else
+  warn "/wiki skill not linked into installed agents"
+fi
+
+printf '  wiki-brain summary: %d ok · %d warn · %d fail\n' "$OK" "$WARN" "$FAIL"
+[ "$FAIL" -eq 0 ]

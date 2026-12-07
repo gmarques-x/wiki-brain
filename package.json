@@ -1,0 +1,33 @@
+{
+  "name": "wiki-brain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local personal Wikipedia and human-first visual reader for your Second Brain Markdown vault",
+  "scripts": {
+    "dev:server": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build && tsc -p tsconfig.server.json",
+    "start": "node dist-server/index.js",
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.server.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/plus-jakarta-sans": "^5.2.5",
+    "dompurify": "^3.2.4",
+    "gray-matter": "^4.0.3",
+    "marked": "^15.0.7",
+    "minisearch": "^7.1.2"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@types/node": "^22.13.0",
+    "svelte": "^5.25.0",
+    "svelte-check": "^4.1.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.2.7"
+  }
+}

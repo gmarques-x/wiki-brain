@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""dotfiles theme.d hook for wiki-brain.
+
+Receives the 25-argument dotfiles palette contract and writes
+~/.config/wiki-brain/theme.json so wiki-brain matches the active dotfiles theme.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 12:
+        print(
+            "Usage: wiki-brain-theme <theme_id> <name> <mode> <bg> <bg_dim> <bg1> <bg2> <bg3> <fg> ...",
+            file=sys.stderr,
+        )
+        return 1
+
+    theme_id, name, mode = argv[1], argv[2], argv[3]
+    bg = argv[4]
+    bg1 = argv[6]
+    bg2 = argv[7]
+    bg3 = argv[8]
+    fg = argv[9]
+    muted = argv[10] if len(argv) > 10 else fg
+    accent = argv[13] if len(argv) > 13 else (argv[12] if len(argv) > 12 else "#1f6f5b")
+
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
+    out_path = config_home / "wiki-brain" / "theme.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    payload = {
+        "source": "dotfiles",
+        "id": theme_id,
+        "name": name,
+        "mode": mode if mode in ("light", "dark") else "dark",
+        "colors": {
+            "bg": bg,
+            "bg1": bg1,
+            "bg2": bg2,
+            "bg3": bg3,
+            "fg": fg,
+            "muted": muted,
+            "accent": accent,
+            "accent_soft": bg2,
+        },
+    }
+    tmp = out_path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(out_path)
+    print(f"{name} ({mode})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
